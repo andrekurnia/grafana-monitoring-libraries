@@ -197,3 +197,9 @@ If your Grafana is older than a feature above, use the alternative noted in the 
 | [`use-cases/common/`](use-cases/common/) | Golden signals, Linux hosts, containers/K8s quick checks, log triage, database health, cloud quick checks |
 | [`use-cases/mid/`](use-cases/mid/) | Metrics↔logs↔traces correlation, Kubernetes operations, SLOs & alerting, capacity/cost, reusable dashboards, search & inventory |
 | [`use-cases/advanced/`](use-cases/advanced/) | Advanced PromQL & forecasting, cross-source correlation, advanced LogQL/TraceQL/ES, alerting at scale & platform design |
+
+---
+
+## 11. License
+
+MIT — see [`LICENSE`](LICENSE). Free to use, copy, modify and distribute (including commercially); keep the copyright and license notice in copies.
