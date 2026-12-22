@@ -1,0 +1,885 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_AZURE_MONITOR",
+      "label": "Azure Monitor",
+      "description": "Azure Monitor data source to query",
+      "pluginId": "grafana-azure-monitor-datasource",
+      "pluginName": "Azure Monitor"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "grafana-azure-monitor-datasource",
+      "name": "Azure Monitor",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Azure Monitor dashboard over a Log Analytics workspace: Node/agent heartbeats and Perf-based CPU, memory, disk and network counters per computer, plus a latest-heartbeat inventory table. Uses $subscription and $workspace (Log Analytics workspaces) variables and KQL with $__timeFilter / $__interval.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Workspace Summary",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Heartbeating Computers",
+      "description": "Distinct Computer count in the Heartbeat table for the range (dcount(Computer)). Heartbeat is written by Azure Monitor Agent / Log Analytics agent on every connected machine.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "color": {
+            "mode": "value"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Heartbeat | where $__timeFilter(TimeGenerated) | summarize Computers = dcount(Computer)",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Avg CPU % (all computers)",
+      "description": "Average of Processor \"% Processor Time\" across all instances/computers in the range (Perf table; requires a Data Collection Rule or VM insights collecting Perf counters).",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"Processor\" and CounterName == \"% Processor Time\" | summarize AvgCPU = avg(CounterValue)",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Avg Memory % Used",
+      "description": "Average Memory \"% Used Memory\" (_Total instance) across computers in the range (Perf table). Counter availability depends on the agents/DC Rule in the workspace.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"Memory\" and CounterName == \"% Used Memory\" and InstanceName == \"_Total\" | summarize AvgMem = avg(CounterValue)",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "row",
+      "title": "VM Metrics over Time (Perf table)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "CPU % by Computer",
+      "description": "Processor \"% Processor Time\" averaged per $__interval bucket, grouped by Computer (Perf | where ObjectName == \"Processor\" and CounterName == \"% Processor Time\" | summarize avg(CounterValue) by bin(TimeGenerated, $__interval), Computer).",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"Processor\" and CounterName == \"% Processor Time\" | summarize avg(CounterValue) by bin(TimeGenerated, $__interval), Computer",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Memory % Used by Computer",
+      "description": "Memory \"% Used Memory\" (_Total) per Computer over $__interval buckets.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"Memory\" and CounterName == \"% Used Memory\" and InstanceName == \"_Total\" | summarize avg(CounterValue) by bin(TimeGenerated, $__interval), Computer",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Disk % Free Space by volume",
+      "description": "LogicalDisk \"% Free Space\" per Computer and InstanceName (volume). Falling toward 10-15% is the action threshold; counter collection depends on the DCR.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"LogicalDisk\" and CounterName == \"% Free Space\" | summarize avg(CounterValue) by bin(TimeGenerated, $__interval), Computer, InstanceName",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Network Bytes Received/sec",
+      "description": "Network Adapter \"Bytes Received/sec\" per Computer. Object/counter names vary by agent (Windows vs Linux AMA) — verify in your workspace with: Perf | distinct ObjectName, CounterName.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Perf | where $__timeFilter(TimeGenerated) | where ObjectName == \"Network Adapter\" and CounterName == \"Bytes Received/sec\" | summarize avg(CounterValue) by bin(TimeGenerated, $__interval), Computer",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Agent Health (Heartbeat table)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Heartbeat Count by Computer",
+      "description": "Heartbeat rows per $__interval bucket per Computer. A computer whose line drops to zero (or disappears) stopped reporting — agent down, machine off, or network/DCR problem.",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Heartbeat | where $__timeFilter(TimeGenerated) | summarize Heartbeats = count() by bin(TimeGenerated, $__interval), Computer",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "time_series",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Agents (latest heartbeat)",
+      "description": "Latest heartbeat per Computer with OS type, agent version and category — an inventory/health table (Heartbeat | summarize max(TimeGenerated), any(OSType), any(Version) by Computer).",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "Azure Log Analytics",
+          "azureLogAnalytics": {
+            "query": "Heartbeat | where $__timeFilter(TimeGenerated) | summarize LastHeartbeat = max(TimeGenerated), OSType = any(OSType), Version = any(Version), Category = any(Category) by Computer | sort by LastHeartbeat desc",
+            "resources": [
+              "$workspace"
+            ],
+            "resultFormat": "table",
+            "dashboardTime": false,
+            "timeColumn": "TimeGenerated",
+            "basicLogsQuery": false
+          },
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "${DS_AZURE_MONITOR}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "About this dashboard",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "Setup notes",
+      "description": "",
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "${DS_AZURE_MONITOR}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Azure Monitor dashboard notes\n\n- **Data source**: plugin `grafana-azure-monitor-datasource`, Grafana 12.3+ for the current data source. Authentication: service principal client secret, managed identity, or workload identity — see `grafana/provisioning/datasources/azure-monitor.yml`. Least-privilege role: **Monitoring Reader** (+ **Log Analytics Reader** for workspace queries).\n- **Variables**: `$subscription` uses the legacy `Subscriptions()` query and `$workspace` uses `Workspaces($subscription)` (returns workspace resource IDs used in `resources: [\"$workspace\"]`). Grafana migrates them to structured variable types when edited in the UI.\n- **Targets**: Log Analytics (KQL) targets are `queryType: \"Azure Log Analytics\"` with `azureLogAnalytics.query`, `resources`, `resultFormat` (`time_series` or `table`), `timeColumn: \"TimeGenerated\"`, `dashboardTime: false`. Time is filtered explicitly with `$__timeFilter(TimeGenerated)` and buckets use `bin(TimeGenerated, $__interval)`.\n- **Tables required**: `Heartbeat` and `Perf`. They are populated when machines are onboarded to Azure Monitor Agent with a Data Collection Rule (VM insights) or the legacy Log Analytics agent. An empty workspace shows *No data*, not errors.\n- **More KQL & metrics**: see `azure-monitor/kql-library.md` (Heartbeat, Perf, InsightsMetrics, AzureDiagnostics, App* tables, ContainerLogV2 / Kube* tables, Resource Graph) and `azure-monitor/metrics-library.md` (Azure Monitor platform metrics, builder target model).",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "azure",
+    "azure-monitor",
+    "log-analytics",
+    "kql",
+    "vm",
+    "reusable",
+    "overview"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "subscription",
+        "label": "Subscription",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-azure-monitor-datasource",
+          "uid": "${DS_AZURE_MONITOR}"
+        },
+        "definition": "Subscriptions()",
+        "query": "Subscriptions()",
+        "refresh": 1,
+        "sort": 1,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "hide": 0,
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "workspace",
+        "label": "Log Analytics workspace",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-azure-monitor-datasource",
+          "uid": "${DS_AZURE_MONITOR}"
+        },
+        "definition": "Workspaces($subscription)",
+        "query": "Workspaces($subscription)",
+        "refresh": 2,
+        "sort": 1,
+        "regex": "",
+        "multi": false,
+        "includeAll": false,
+        "options": [],
+        "hide": 0,
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        }
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Azure VM & Log Analytics Overview (Azure Monitor)",
+  "uid": "reusable-azure-monitor-overview",
+  "version": 1,
+  "weekStart": ""
+}

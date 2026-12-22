@@ -1,0 +1,27 @@
+# Tempo data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/tempo/
+apiVersion: 1
+
+datasources:
+  - name: Tempo
+    type: tempo
+    uid: ds-tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false
+      lokiSearch:
+        datasourceUid: ds-loki          # explore logs for a span by trace_id
+      serviceMap:
+        datasourceUid: ds-prometheus    # Prometheus storing Tempo span-metrics / service-graph
+      metrics:
+        datasourceUid: ds-prometheus    # Prometheus storing Tempo span-metrics
+      streamingEnabled:
+        search: true
+    # basicAuth: true
+    # basicAuthUser: tempo
+    # secureJsonData:
+    #   basicAuthPassword: ${TEMPO_PASSWORD}

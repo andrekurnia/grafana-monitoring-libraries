@@ -1,0 +1,20 @@
+# Microsoft SQL Server data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/mssql/
+# Monitoring user needs: VIEW SERVER STATE (dm_* views), VIEW ANY DEFINITION, SELECT on msdb.
+apiVersion: 1
+
+datasources:
+  - name: Microsoft SQL Server
+    type: mssql
+    uid: ds-mssql
+    access: proxy
+    url: mssql.example.internal:1433
+    user: grafana_ro
+    jsonData:
+      database: master              # master exposes server-wide DMVs
+      encrypt: "true"               # "true" | "false" | "disable"
+      maxOpenConns: 100
+      maxIdleConns: 100
+      connMaxLifetime: 14400        # seconds
+    secureJsonData:
+      password: ${MSSQL_PASSWORD}

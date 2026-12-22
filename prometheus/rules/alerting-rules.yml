@@ -1,0 +1,332 @@
+# Alerting rules for the reusable Grafana x Prometheus pack.
+#
+# Load in prometheus.yml together with recording-rules.yml:
+#   rule_files:
+#     - /etc/prometheus/rules/recording-rules.yml
+#     - /etc/prometheus/rules/alerting-rules.yml
+#
+# Some alerts reference recording rules (instance:..., namespace_...:...) so
+# recording-rules.yml must be loaded too. Adjust thresholds / for-durations to
+# your SLOs; everything else is copy-paste ready.
+
+groups:
+  - name: reusable.alerts.targets
+    rules:
+      - alert: TargetDown
+        expr: |
+          up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus target {{ $labels.instance }} (job {{ $labels.job }}) is down"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for 5 minutes."
+
+      - alert: NoTargetsScraped
+        expr: |
+          absent(up{job=~".+"})
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus is not scraping any targets"
+          description: "No 'up' series exist at all. Check prometheus.yml scrape_configs and relabelling."
+
+  - name: reusable.alerts.node
+    rules:
+      - alert: HostHighCpuUtilization
+        expr: |
+          instance:node_cpu_utilization:ratio > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU utilization on {{ $labels.instance }}"
+          description: "CPU busy is above 90% for 15 minutes (currently {{ $value | humanizePercentage }})."
+
+      - alert: HostHighMemoryUtilization
+        expr: |
+          instance:node_memory_utilization:ratio > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory utilization on {{ $labels.instance }}"
+          description: "Memory used is above 90% for 15 minutes (currently {{ $value | humanizePercentage }})."
+
+      - alert: HostDiskSpaceLow
+        expr: |
+          instance_mountpoint:node_filesystem_utilization:ratio > 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is above 85% used"
+          description: "Filesystem utilization is {{ $value | humanizePercentage }} on {{ $labels.instance }}:{{ $labels.mountpoint }}."
+
+      - alert: HostDiskSpaceCritical
+        expr: |
+          instance_mountpoint:node_filesystem_utilization:ratio > 0.95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is above 95% used"
+          description: "Filesystem utilization is {{ $value | humanizePercentage }} on {{ $labels.instance }}:{{ $labels.mountpoint }}. Free space now."
+
+      - alert: HostDiskWillFillIn24Hours
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.lxcfs|autofs|nsfs"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is predicted to fill within 24h"
+          description: "Based on the last 6h trend, {{ $labels.instance }}:{{ $labels.mountpoint }} runs out of space within 24 hours."
+
+      - alert: HostInodesLow
+        expr: |
+          1 - max by (instance, mountpoint) (node_filesystem_files_free{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.lxcfs|autofs|nsfs"}) / max by (instance, mountpoint) (node_filesystem_files{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.lxcfs|autofs|nsfs"}) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Inodes above 90% used on {{ $labels.instance }}:{{ $labels.mountpoint }}"
+          description: "Inode utilization is {{ $value | humanizePercentage }}. Many small files (logs, caches, queues) can fill the disk this way."
+
+      - alert: HostHighLoadPerCore
+        expr: |
+          instance:node_load1_per_core:ratio > 2
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High load per core on {{ $labels.instance }}"
+          description: "1m load average normalized by core count is {{ $value | printf \"%.2f\" }} for 15 minutes."
+
+      - alert: HostDiskIoSaturated
+        expr: |
+          instance_device:node_disk_io_utilization:ratio > 0.95
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk {{ $labels.device }} on {{ $labels.instance }} is saturated"
+          description: "IO utilization above 95% for 15 minutes; latency is likely degraded."
+
+      - alert: HostOOMKill
+        expr: |
+          increase(node_vmstat_oom_kill[10m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "OOM killer fired on {{ $labels.instance }}"
+          description: "The kernel killed processes due to memory exhaustion on {{ $labels.instance }} in the last 10 minutes."
+
+      - alert: HostSystemdUnitFailed
+        expr: |
+          node_systemd_unit_state{state="failed"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "systemd unit {{ $labels.name }} failed on {{ $labels.instance }}"
+          description: "Unit {{ $labels.name }} is in failed state for 5 minutes."
+
+      - alert: HostNetworkErrors
+        expr: |
+          rate(node_network_receive_errs_total[5m]) + rate(node_network_transmit_errs_total[5m]) > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Network errors on {{ $labels.device }} of {{ $labels.instance }}"
+          description: "Interface errors exceed 10 per second for 10 minutes."
+
+      - alert: HostNetworkDrops
+        expr: |
+          rate(node_network_receive_drop_total[5m]) + rate(node_network_transmit_drop_total[5m]) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Network drops on {{ $labels.device }} of {{ $labels.instance }}"
+          description: "Interface drops exceed 5 per second for 10 minutes (queue overflow or overloaded host)."
+
+      - alert: HostClockDrift
+        expr: |
+          abs(node_timex_offset_seconds) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Clock offset on {{ $labels.instance }} is {{ $value }}s"
+          description: "Host clock differs from NTP reference by more than 50ms for 10 minutes."
+
+  - name: reusable.alerts.containers
+    rules:
+      - alert: ContainerCpuThrottlingHigh
+        expr: |
+          namespace_pod_container:container_cpu_throttling:ratio_rate5m > 0.5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }} is CPU throttled"
+          description: "More than 50% of CFS periods are throttled for 15 minutes. Raise the CPU limit or investigate the workload."
+
+      - alert: ContainerMemoryNearLimit
+        expr: |
+          sum by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD"})
+          /
+          (sum by (namespace, pod, container) (container_spec_memory_limit_bytes{container!="", container!="POD"}) > 0)
+          > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }} is near its memory limit"
+          description: "Working set is above 90% of the memory limit for 10 minutes ({{ $value | humanizePercentage }}). OOM kill risk."
+
+      - alert: ContainerOOMKilledByCadvisor
+        expr: |
+          increase(container_oom_events_total{container!=""}[10m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.container }} was OOM killed"
+          description: "cAdvisor reports OOM events for {{ $labels.container }} in the last 10 minutes."
+
+  - name: reusable.alerts.kubernetes
+    rules:
+      - alert: KubePodCrashLooping
+        expr: |
+          increase(kube_pod_container_status_restarts_total[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is restarting frequently"
+          description: "Container {{ $labels.container }} restarted more than 3 times in 15 minutes."
+
+      - alert: KubePodNotReady
+        expr: |
+          sum by (namespace, pod) (kube_pod_status_ready{condition="false"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is not ready"
+          description: "Pod has been not Ready for 15 minutes."
+
+      - alert: KubePodOOMKilled
+        expr: |
+          kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }} was OOMKilled"
+          description: "Last termination reason is OOMKilled. Review memory requests/limits."
+
+      - alert: KubeContainerWaiting
+        expr: |
+          sum by (namespace, pod, container, reason) (kube_pod_container_status_waiting_reason{reason=~"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError|CreateContainerError|InvalidImageName"} == 1) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }} stuck: {{ $labels.reason }}"
+          description: "Container has been waiting with reason {{ $labels.reason }} for 10 minutes."
+
+      - alert: KubeDeploymentReplicasMismatch
+        expr: |
+          (namespace_deployment:kube_deployment_spec_replicas:sum - namespace_deployment:kube_deployment_replicas_available:sum) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has unavailable replicas"
+          description: "Available replicas are {{ printf \"%.0f\" $value }} below the desired count for 15 minutes."
+
+      - alert: KubeStatefulSetReplicasMismatch
+        expr: |
+          kube_statefulset_status_replicas_ready != kube_statefulset_replicas
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has fewer ready replicas than desired"
+          description: "Ready replicas differ from spec replicas for 15 minutes."
+
+      - alert: KubeDaemonSetNotScheduled
+        expr: |
+          kube_daemonset_status_desired_number_scheduled - kube_daemonset_status_current_number_scheduled > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} cannot schedule all pods"
+          description: "Desired pods exceed currently scheduled pods for 10 minutes."
+
+      - alert: KubeDaemonSetMisscheduled
+        expr: |
+          kube_daemonset_status_number_misscheduled > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} has misscheduled pods"
+          description: "Pods are running on nodes where they should not be."
+
+      - alert: KubeNodeNotReady
+        expr: |
+          kube_node_status_condition{condition="Ready", status="true"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.node }} is not Ready"
+          description: "Node {{ $labels.node }} has been NotReady for 5 minutes."
+
+      - alert: KubeNodePressure
+        expr: |
+          kube_node_status_condition{condition=~"MemoryPressure|DiskPressure|PIDPressure", status="true"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Node {{ $labels.node }} reports {{ $labels.condition }}"
+          description: "The kubelet is signalling resource pressure on {{ $labels.node }} for 5 minutes."
+
+      - alert: KubeJobFailed
+        expr: |
+          kube_job_status_failed > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Job {{ $labels.namespace }}/{{ $labels.job_name }} has failed pods"
+          description: "Job reports {{ $value }} failed pod(s) for 5 minutes."
+
+      - alert: KubePersistentVolumeFillingUp
+        expr: |
+          kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is nearly full"
+          description: "Only {{ $value | humanizePercentage }} of volume capacity is available for 10 minutes."
+
+      - alert: KubeHpaMaxedOut
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas == kube_horizontalpodautoscaler_spec_max_replicas
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} is at its maximum replica count"
+          description: "The autoscaler cannot scale further; the workload may be degraded."

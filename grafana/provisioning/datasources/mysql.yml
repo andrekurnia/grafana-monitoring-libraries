@@ -1,0 +1,19 @@
+# MySQL / MariaDB data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/mysql/
+# Monitoring user: SELECT on performance_schema + information_schema, PROCESS privilege.
+apiVersion: 1
+
+datasources:
+  - name: MySQL
+    type: mysql
+    uid: ds-mysql
+    access: proxy
+    url: mysql.example.internal:3306
+    user: grafana_ro
+    jsonData:
+      database: information_schema
+      maxOpenConns: 100
+      maxIdleConns: 100
+      connMaxLifetime: 14400        # seconds
+    secureJsonData:
+      password: ${MYSQL_PASSWORD}

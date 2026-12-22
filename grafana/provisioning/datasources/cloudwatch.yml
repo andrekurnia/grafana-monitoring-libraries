@@ -1,0 +1,22 @@
+# AWS CloudWatch data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/aws-cloudwatch/
+# Authentication: IAM role / default SDK chain (recommended on AWS), or access keys.
+apiVersion: 1
+
+datasources:
+  - name: CloudWatch
+    type: cloudwatch
+    uid: ds-cloudwatch
+    jsonData:
+      authType: default              # default (SDK chain: env, instance role, IRSA) | keys | credentials
+      defaultRegion: us-east-1
+      # --- only for authType: keys ---
+      # accessKey: ${AWS_ACCESS_KEY_ID}   # non-secret, can stay in jsonData or be moved
+    secureJsonData:
+      # secretKey: ${AWS_SECRET_ACCESS_KEY}
+      # When authType: default on EKS/ECS/EKS Pod Identity, leave secureJsonData empty.
+      # Optional assume role:
+      # assumeRoleArn: arn:aws:iam::123456789012:role/grafana-monitoring
+    # For multiple accounts/regions, add jsonData.secureJsonData nothing extra:
+    # the query editor lets you pick region/account per query when configured with
+    # `sigV4Auth`-style credentials or a `shared-credentials` file.

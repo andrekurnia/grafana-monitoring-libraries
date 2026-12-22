@@ -1,0 +1,18 @@
+# Google Cloud Monitoring data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/google-cloud-monitoring/
+# Plugin ID: stackdriver
+apiVersion: 1
+
+datasources:
+  - name: Google Cloud Monitoring
+    type: stackdriver
+    uid: ds-gcp
+    jsonData:
+      authenticationType: jwt        # jwt (service account key) | gce (VM metadata) | ...
+      defaultProject: ${GCP_PROJECT_ID}
+      clientEmail: ${GCP_CLIENT_EMAIL}
+      tokenUri: https://oauth2.googleapis.com/token
+    secureJsonData:
+      privateKey: ${GCP_PRIVATE_KEY}
+    # Service account needs roles/monitoring.viewer (+ roles/logging.viewer for logs,
+    # roles/cloudtrace.user for traces). On GCE/GKE use authenticationType: gce.

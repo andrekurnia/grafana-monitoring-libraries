@@ -1,0 +1,836 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_TEMPO",
+      "label": "Tempo",
+      "description": "Tempo data source to query",
+      "pluginId": "tempo",
+      "pluginName": "Tempo"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "tempo",
+      "name": "Tempo",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Grafana Tempo dashboard: TraceQL metrics (span rate, error span rate, p95 span duration, total spans) plus TraceQL trace search panels (slow traces, error traces, HTTP 5xx spans, DB spans, service-to-service error dependencies). Requires Tempo with the metrics-generator local-blocks processor for the metrics row.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "TraceQL Metrics (metrics-generator with local-blocks)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Span Rate by Service",
+      "description": "Spans per second grouped by resource.service.name, computed by Tempo from TraceQL metrics ({} | rate()). Requires metrics_generator with the local-blocks processor; otherwise this panel stays empty and you should use the Prometheus span-metrics panels instead.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{} | rate() by (resource.service.name)",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Error Span Rate by Service",
+      "description": "Error spans per second per service: { status = error } | rate() by (resource.service.name).",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ status = error } | rate() by (resource.service.name)",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "p95 Span Duration by Service",
+      "description": "95th percentile span duration per service from TraceQL metrics quantile_over_time(span:duration, .95). Duration values are returned in seconds.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{} | quantile_over_time(span:duration, .95) by (resource.service.name)",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Total Spans in Range",
+      "description": "Total spans stored in the selected dashboard range: {} | count_over_time() evaluated as an instant metrics query.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "color": {
+            "mode": "value"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{} | count_over_time()",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "instant",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Trace Search (TraceQL)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Slow Traces (> $minDuration)",
+      "description": "Traces of the selected service whose root duration exceeds $minDuration (default 500ms). Click a row to open the trace waterfall (rootServiceName, rootTraceName, traceID, start time, duration).",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" && duration > $minDuration }",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Error Traces",
+      "description": "Traces containing at least one span with status=error. Open a trace and jump to the failing span.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" && status = error }",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "HTTP 5xx Spans",
+      "description": "Individual server/client spans with span.http.status_code >= 500 (requires HTTP semantic conventions on spans: span.http.status_code).",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" && span.http.status_code >= 500 }",
+          "tableType": "spans",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Database Spans (span.db.system present)",
+      "description": "Database spans (span.db.system != nil). Sort or scan for long durations to find slow queries; requires db semantic conventions on spans.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" && span.db.system != nil }",
+          "tableType": "spans",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Cross-Service Calls (structural operators)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Downstream Errors (parent >> error child)",
+      "description": "Traces where a span of the selected service is an ancestor of an error span (structural >> operator). Useful to find which downstream call fails.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" } >> { status = error }",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Traces with spans from two services (parent > child)",
+      "description": "Traces where a selected-service span is the direct parent of another span (structural > operator). Narrow further by editing the query, e.g. { resource.service.name=\"frontend\" } > { resource.service.name=\"checkout\" }.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        },
+        "sortBy": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "{ resource.service.name=~\"$service\" } > { resource.service.name != nil }",
+          "tableType": "traces",
+          "limit": 20,
+          "spss": 3,
+          "metricsQueryType": "range",
+          "step": "",
+          "exemplars": false,
+          "datasource": {
+            "type": "tempo",
+            "uid": "${DS_TEMPO}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "About this dashboard",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "panels": []
+    },
+    {
+      "id": 15,
+      "type": "text",
+      "title": "Requirements & how to read",
+      "description": "",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${DS_TEMPO}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Tempo setup requirements\n\n- **Trace search panels** need only a Tempo data source with traces stored (queryType `traceql`). Attribute filters (`span.http.status_code`, `span.db.system`) work when spans follow OpenTelemetry semantic conventions.\n- **TraceQL Metrics panels** (top row) need Tempo 2.4+ with the metrics-generator **local-blocks** processor enabled. Without it they return No data — not an error.\n- **Prometheus span metrics** (different source): enable the metrics-generator `span_metrics` and `service_graphs` processors and remote_write to Prometheus. Alerts for those metrics ship in `tempo/rules/span-metrics-alerts.yml`.\n\n## Reading flow\n\n1. Watch **Error Span Rate** and **p95 Span Duration** per service; pick the service in `$service`.\n2. Open **Slow Traces** or **Error Traces** — click a trace row to see the waterfall and the critical path.\n3. Use **Downstream Errors** to see whether the selected service is the origin of the error or a victim of a failing dependency.\n4. Set `$minDuration` (e.g. `2s`, `200ms`) to tune how many slow traces you see.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "tempo",
+    "traces",
+    "traceql",
+    "reusable",
+    "overview"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service regex",
+        "type": "textbox",
+        "query": ".*",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": ".*",
+          "value": ".*"
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "minDuration",
+        "label": "Slow trace threshold",
+        "type": "textbox",
+        "query": "500ms",
+        "options": [
+          {
+            "selected": true,
+            "text": "500ms",
+            "value": "500ms"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "500ms",
+          "value": "500ms"
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Traces Overview (Tempo)",
+  "uid": "reusable-tempo-traces-overview",
+  "version": 1,
+  "weekStart": ""
+}

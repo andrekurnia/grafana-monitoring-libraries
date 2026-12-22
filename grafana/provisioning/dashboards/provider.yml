@@ -1,0 +1,17 @@
+# Dashboard provider — tells Grafana to load every *.json dashboard in a folder.
+# Drop this in /etc/grafana/provisioning/dashboards/ and mount the repository
+# dashboards into the path below (or point `path` at your copy).
+apiVersion: 1
+
+providers:
+  - name: reusable-templates
+    orgId: 1
+    folder: Reusable Templates
+    folderUid: reusable-templates
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true   # each sub-folder (<plugin>/) becomes a Grafana folder

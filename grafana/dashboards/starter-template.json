@@ -1,0 +1,361 @@
+{
+  "__inputs": [],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "A datasource-free starting point for building your own dashboards: an instruction header, three example variables (custom picklist, regex textbox, free-text search) and Markdown recipe cards for PromQL, LogQL, SQL and TraceQL that you convert into real query panels.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Start Here — How to use this template",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## How to use this template\n\nThis dashboard has **no data source attached** — every panel is a Markdown card, so it imports without any prompts and never shows errors.\n\n1. **Import** the JSON (Dashboards → New → Import → Upload JSON). No data source prompt appears because none is referenced.\n2. **Pick a plugin folder** in this repository for your data:\n   - `prometheus/` — metrics (PromQL): 5 ready dashboards + `promql-library.md`\n   - `loki/` — logs (LogQL): logs overview dashboard + `loki-logql-library.md`\n   - `tempo/` — traces (TraceQL): traces dashboard + `traceql-library.md`\n   - `sql/` — PostgreSQL / MySQL / SQL Server: PostgreSQL dashboard + query libraries\n   - `cloudwatch/`, `azure-monitor/`, `google-cloud-monitoring/` — cloud metrics and logs\n   - `elasticsearch/`, `influxdb/` — search and time-series databases\n3. **Convert a card into a panel**: open a recipe card → Edit → change the visualization → pick the data source → paste the query. Or simply import the finished dashboard from the plugin folder.\n4. **Use the three variables** at the top as examples: `$env` (custom picklist), `$service` (regex textbox) and `$search` (free-text). Rename them to match the dashboard pack you are building.\n5. **Reference material**: `grafana/cheatsheet.md` (built-in variables, macros, panel types, variable formats) and `grafana/README.md` (dashboard JSON anatomy, provisioning, conventions).",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 2,
+      "type": "row",
+      "title": "Recipe Cards (convert any card into a real panel)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "panels": []
+    },
+    {
+      "id": 3,
+      "type": "text",
+      "title": "Golden Signals Skeleton",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 11
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Golden signals skeleton\n\nFour questions cover most services. Design the first row of every new dashboard around them:\n\n| Signal | Question | Typical panel |\n|---|---|---|\n| **Latency** | How long do requests take? | p95 / p99 time series |\n| **Traffic** | How much demand is there? | request rate by route |\n| **Errors** | How often do requests fail? | 5xx ratio or error rate |\n| **Saturation** | How full is the system? | CPU, memory, queue depth |\n\nSuggested layout (24-column grid):\n\n- Row 1: four `stat` panels (one per signal) with thresholds.\n- Row 2: two `timeseries` panels — latency and traffic split by route/service.\n- Row 3: a `logs` panel filtered to errors, and a `table` with the slowest or failing endpoints.\n\nKeep series aggregated (`sum by (...)`) before dividing, and use `$__rate_interval` (Prometheus), `$__auto` (Loki) or `$__interval` (SQL) instead of fixed ranges.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 4,
+      "type": "text",
+      "title": "PromQL Recipe (Prometheus)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 12,
+        "y": 11
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## PromQL — Prometheus data source\n\n```promql\n# request rate by route\nsum by (route) (rate(http_requests_total{job=~\"$service\"}[$__rate_interval]))\n\n# error ratio (0..1)\nsum(rate(http_requests_total{job=~\"$service\", status=~\"5..\"}[$__rate_interval]))\n/\nsum(rate(http_requests_total{job=~\"$service\"}[$__rate_interval]))\n\n# p95 latency\nhistogram_quantile(0.95,\n  sum by (le) (rate(http_request_duration_seconds_bucket{job=~\"$service\"}[$__rate_interval]))\n)\n```\n\nMore: `prometheus/promql-library.md` (~190 blocks) and the five dashboards in `prometheus/dashboards/`.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 5,
+      "type": "text",
+      "title": "LogQL Recipe (Loki)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## LogQL — Loki data source\n\n```logql\n# log volume per second for the selected service\nsum by (service_name) (rate({service_name=~\"$service\"} |= \"$search\" [$__auto]))\n\n# error logs only (case-insensitive)\n{service_name=~\"$service\"} |= \"$search\" |~ \"(?i)error|exception|fatal|panic\"\n\n# JSON logs: count per level\nsum by (level) (rate({service_name=~\"$service\"} | json | level=~\".+\" [$__auto]))\n```\n\nMore: `loki/logql-library.md`, the logs overview dashboard in `loki/dashboards/` and the ruler rules in `loki/rules/`.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 6,
+      "type": "text",
+      "title": "SQL Recipe (PostgreSQL / MySQL / SQL Server)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## SQL — PostgreSQL, MySQL, SQL Server\n\n```sql\n-- time series: rows per bucket (PostgreSQL / MySQL)\nSELECT $__timeGroupAlias(created_at, $__interval), count(*) AS value\nFROM orders\nWHERE $__timeFilter(created_at) AND status = '$env'\nGROUP BY 1\nORDER BY 1;\n\n-- top N in the selected range (table panel)\nSELECT customer_id, count(*) AS orders, sum(amount) AS revenue\nFROM orders\nWHERE $__timeFilter(created_at)\nGROUP BY customer_id\nORDER BY revenue DESC\nLIMIT 10;\n```\n\n**SQL Server**: there is no `GROUP BY 1` — repeat `$__timeGroup(created_at, $__interval)` in the `GROUP BY` clause and use `TOP 10` instead of `LIMIT`.\n\nMore: `sql/` — PostgreSQL dashboard + query libraries for all three engines.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 7,
+      "type": "text",
+      "title": "TraceQL Recipe (Tempo)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## TraceQL — Tempo data source\n\n```traceql\n# traces of the selected service that ended in error\n{resource.service.name=~\"$service\" && status=error}\n\n# slow traces (> 500ms)\n{resource.service.name=~\"$service\" && duration>500ms}\n\n# spans with HTTP 5xx responses\n{span.http.status_code>=500}\n\n# frontend calling a backend service (structural)\n{resource.service.name=\"frontend\"} >> {resource.service.name=\"backend\"}\n```\n\nMore: `tempo/traceql-library.md`, the traces dashboard and the span-metric service graph in `tempo/`.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Checklist",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 44
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "text",
+      "title": "Before You Publish a Dashboard",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Before you publish a dashboard\n\n- [ ] **Every panel has a description** — one sentence about what it shows and which exporter/table/metric it needs.\n- [ ] **Data source uses a placeholder** (`${DS_*}`) so the dashboard imports cleanly on any Grafana.\n- [ ] **Variables are chained** (e.g. `cluster → namespace → pod`) and multi-value variables use `=~` with regex-safe `All` (`.*`).\n- [ ] **No hard-coded windows**: use `$__rate_interval` / `$__auto` / `$__interval` and `$__range` only where intended.\n- [ ] **Units and thresholds** set on every numeric panel (`percent`, `bytes`, `Bps`, `s`, …).\n- [ ] **Rows and order** match the reader's debugging path: health → saturation → details → dependency-level metrics.\n- [ ] **Tested with All selected, one value selected, and an empty time range** (panels must show *No data*, not errors).\n- [ ] Dashboard JSON validated (`node tools/build.mjs`) and, for provisioned folders, placeholders replaced.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "grafana",
+    "reusable",
+    "template",
+    "starter"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "env",
+        "label": "Environment",
+        "type": "custom",
+        "query": "prod,staging,dev",
+        "options": [
+          {
+            "selected": true,
+            "text": "prod",
+            "value": "prod"
+          },
+          {
+            "selected": false,
+            "text": "staging",
+            "value": "staging"
+          },
+          {
+            "selected": false,
+            "text": "dev",
+            "value": "dev"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "prod",
+          "value": "prod"
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "service",
+        "label": "Service regex",
+        "type": "textbox",
+        "query": ".*",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": ".*",
+          "value": ".*"
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "search",
+        "label": "Search text",
+        "type": "textbox",
+        "query": "",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "",
+          "value": ""
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Starter Template (any data source)",
+  "uid": "reusable-starter-template",
+  "version": 1,
+  "weekStart": ""
+}

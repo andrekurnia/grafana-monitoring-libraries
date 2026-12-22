@@ -1,0 +1,23 @@
+# InfluxDB data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/influxdb/
+# version: "Flux" (InfluxDB 2.x / InfluxDB 3) or "InfluxQL" (InfluxDB 1.x compatible).
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB
+    type: influxdb
+    uid: ds-influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: my-org
+      defaultBucket: telegraf
+      httpMode: POST
+      # For InfluxQL against InfluxDB 1.x instead:
+      # version: InfluxQL
+      # dbName: telegraf
+      # user: grafana
+    secureJsonData:
+      token: ${INFLUX_TOKEN}         # API token (Flux / InfluxDB 2.x)
+      # password: ${INFLUX_PASSWORD} # InfluxQL basic auth

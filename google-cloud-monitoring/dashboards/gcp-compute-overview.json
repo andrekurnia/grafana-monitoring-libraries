@@ -1,0 +1,1026 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_GCP",
+      "label": "Google Cloud Monitoring",
+      "description": "Google Cloud Monitoring data source to query",
+      "pluginId": "stackdriver",
+      "pluginName": "Google Cloud Monitoring"
+    }
+  ],
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "stackdriver",
+      "name": "Google Cloud Monitoring",
+      "version": "1.0.0"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Google Cloud Monitoring (stackdriver) dashboard using PromQL targets: GCE CPU utilization, Ops Agent memory/disk %, GKE container CPU and memory request utilization, Cloud SQL CPU/memory/disk utilization and Pub/Sub undelivered messages. Uses $project and $instance textbox variables.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "GCE Compute (compute.googleapis.com/instance/cpu/utilization)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Avg VM CPU Utilization",
+      "description": "Average CPU utilization across GCE instances matching $instance. The underlying metric is a 0–1 fraction (ALIGN_MEAN over 60s), so * 100 converts it to percent.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg(compute_googleapis_com:instance_cpu_utilization{instance_name=~\"$instance\"}) * 100",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "VM Instances Reporting",
+      "description": "Number of distinct GCE instances with a CPU utilization series in the range — a coverage check. If this number drops, instances stopped running or the metric filter no longer matches.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "color": {
+            "mode": "value"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "count(count by (instance_name) (compute_googleapis_com:instance_cpu_utilization{instance_name=~\"$instance\"}))",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "GCE Compute over Time",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "panels": []
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "VM CPU Utilization by Instance",
+      "description": "compute.googleapis.com/instance/cpu/utilization (0–1) grouped by metric label instance_name. One line diverging = a hot VM; all lines rising = shared workload or batch window.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (instance_name) (compute_googleapis_com:instance_cpu_utilization{instance_name=~\"$instance\"}) * 100",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "GKE Container Memory Request Utilization by Namespace",
+      "description": "kubernetes.io/container/memory_request_utilization: working set memory as a fraction of requested memory, per namespace. Values above 100% mean requests are too low (pods risk OOMKill / eviction); sustained low values mean wasted reservations.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (namespace_name) (kubernetes_io:container_memory_request_utilization)",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Ops Agent Guest Metrics (agent.googleapis.com — needs the Cloud Monitoring Ops Agent on each VM)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Memory % Used by Instance",
+      "description": "agent.googleapis.com/memory/percent_used (metric label state=\"used\"), grouped by instance_name. Requires the Ops Agent (or a custom DCR equivalent) on the VM; instances without it show nothing.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (instance_name) (agent_googleapis_com:memory_percent_used)",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Disk % Used by Device",
+      "description": "agent.googleapis.com/disk/percent_used (state=\"used\"), per instance and device (mount point). Act before 85–90%; everything from the disk, the OS, to the application fails soon after.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "max by (instance_name, device) (agent_googleapis_com:disk_percent_used{state=\"used\"})",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "GKE, Cloud SQL and Pub/Sub",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "GKE Container CPU Request Utilization by Namespace",
+      "description": "kubernetes.io/container/cpu/request_utilization: CPU used as a fraction of requested CPU, per namespace. Values above 100% mean containers are throttled or the limit is too low; far below ~30% means over-provisioned requests. GKE system metrics are available automatically.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (namespace_name) (kubernetes_io:container_cpu_request_utilization)",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Cloud SQL CPU Utilization by Instance",
+      "description": "cloudsql.googleapis.com/database/cpu/utilization (0–1 fraction, * 100 = percent) per Cloud SQL instance (label database_id). Sustained > 80% usually means an undersized tier or a missing index.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (database_id) (cloudsql_googleapis_com:database_cpu_utilization) * 100",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Cloud SQL Memory Utilization by Instance",
+      "description": "cloudsql.googleapis.com/database/memory/utilization (0–1) per instance. Near 100% for minutes triggers the OOM killer on the Cloud SQL instance.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (database_id) (cloudsql_googleapis_com:database_memory_utilization) * 100",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Cloud SQL Disk Utilization by Instance",
+      "description": "cloudsql.googleapis.com/database/disk/utilization (0–1) per instance. Enable storage auto-resize or alert before 90%.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "avg by (database_id) (cloudsql_googleapis_com:database_disk_utilization) * 100",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Pub/Sub Undelivered Messages by Subscription",
+      "description": "pubsub.googleapis.com/subscription/num_undelivered_messages (gauge) per subscription_id. A line that keeps climbing = consumer can't keep up (or is down); compare with the oldest_unacked_message_age metric.",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 46
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "promQL",
+          "promQLQuery": {
+            "expr": "max by (subscription_id) (pubsub_googleapis_com:subscription_num_undelivered_messages)",
+            "projectName": "$project",
+            "step": ""
+          },
+          "datasource": {
+            "type": "stackdriver",
+            "uid": "${DS_GCP}"
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "About this dashboard",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 55
+      },
+      "panels": []
+    },
+    {
+      "id": 17,
+      "type": "text",
+      "title": "Setup notes",
+      "description": "",
+      "datasource": {
+        "type": "stackdriver",
+        "uid": "${DS_GCP}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 56
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Google Cloud Monitoring dashboard notes\n\n- **Data source**: plugin `stackdriver` (Google Cloud Monitoring). Auth: service-account JWT (provisioning file `grafana/provisioning/datasources/google-cloud-monitoring.yml`), GCE/GKE default service account, or workload identity. Least-privilege role: **roles/monitoring.viewer** (plus **roles/compute.viewer** if you use resource pickers).\n- **Project**: the `$project` textbox is passed as `promQLQuery.projectName`. Leave it empty to use the data source default project.\n- **PromQL metric names** are rewritten from the native metric type: `compute.googleapis.com/instance/cpu/utilization` → `compute_googleapis_com:instance_cpu_utilization` (`.` → `_` in the service domain, `/` → `_` in the metric, `:` separator). If a panel says *No data*, open Explore, switch to PromQL mode and check the autocomplete/name for your project.\n- **Units**: GCE CPU, Cloud SQL and GKE request utilization metrics are 0–1 fractions — the queries multiply by 100. Ops Agent `*_percent_used` metrics are already 0–100.\n- **Ops Agent**: memory/disk panels need the Cloud Monitoring **Ops Agent** on the VM (`agent.googleapis.com/...`). Without it those panels are empty, which is expected.\n- **More PromQL / builder / MQL / variables**: see `google-cloud-monitoring/query-library.md`.",
+        "code": {
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      },
+      "targets": []
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "gcp",
+    "google-cloud",
+    "stackdriver",
+    "promql",
+    "gce",
+    "gke",
+    "cloud-sql",
+    "pubsub",
+    "reusable",
+    "overview"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "GCP project ID",
+        "type": "textbox",
+        "query": "",
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "",
+          "value": ""
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "Leave empty to use the data source default project; otherwise the numeric or string project ID."
+      },
+      {
+        "name": "instance",
+        "label": "Instance name regex",
+        "type": "textbox",
+        "query": ".*",
+        "options": [
+          {
+            "selected": true,
+            "text": ".*",
+            "value": ".*"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": ".*",
+          "value": ".*"
+        },
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "GCP Compute, Cloud SQL & Pub/Sub Overview (Google Cloud Monitoring)",
+  "uid": "reusable-gcp-compute-overview",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,0 +1,106 @@
+# Recording rules for the reusable Grafana x Prometheus pack.
+#
+# Load in prometheus.yml:
+#   rule_files:
+#     - /etc/prometheus/rules/recording-rules.yml
+#     - /etc/prometheus/rules/alerting-rules.yml
+#
+# Naming convention: level:metric:operation
+#   level     = labels that are kept after aggregation, joined with "_"
+#   metric    = source metric or derived concept
+#   operation = aggregation / window
+#
+# The dashboards do not depend on these rules, but the dashboards become much
+# cheaper and more consistent when you switch their queries to these series.
+
+groups:
+  - name: reusable.node.recording
+    interval: 30s
+    rules:
+      - record: instance:node_cpu_utilization:ratio
+        expr: |
+          1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))
+
+      - record: instance:node_memory_utilization:ratio
+        expr: |
+          1 - sum by (instance) (node_memory_MemAvailable_bytes) / sum by (instance) (node_memory_MemTotal_bytes)
+
+      - record: instance_mountpoint:node_filesystem_utilization:ratio
+        expr: |
+          1 - max by (instance, mountpoint) (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.lxcfs|autofs|nsfs"}) / max by (instance, mountpoint) (node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs|fuse.lxcfs|autofs|nsfs"})
+
+      - record: instance_device:node_disk_io_utilization:ratio
+        expr: |
+          rate(node_disk_io_time_seconds_total{device!~"loop.*|ram.*|sr.*"}[5m])
+
+      - record: instance:node_network_receive_bytes:rate5m
+        expr: |
+          sum by (instance) (rate(node_network_receive_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*|cni.*|flannel.*|cali.*|kube-.*|tun.*|tap.*"}[5m]))
+
+      - record: instance:node_network_transmit_bytes:rate5m
+        expr: |
+          sum by (instance) (rate(node_network_transmit_bytes_total{device!~"lo|veth.*|docker.*|br-.*|virbr.*|cni.*|flannel.*|cali.*|kube-.*|tun.*|tap.*"}[5m]))
+
+      - record: instance:node_load1_per_core:ratio
+        expr: |
+          node_load1 / on(instance) count by (instance) (node_cpu_seconds_total{mode="idle"})
+
+  - name: reusable.container.recording
+    interval: 30s
+    rules:
+      - record: namespace_pod_container:container_cpu_usage:rate5m
+        expr: |
+          sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!="", container!="POD", image!=""}[5m]))
+
+      - record: namespace_pod_container:container_memory_working_set_bytes:current
+        expr: |
+          sum by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD", image!=""})
+
+      - record: namespace_pod_container:container_cpu_throttling:ratio_rate5m
+        expr: |
+          sum by (namespace, pod, container) (rate(container_cpu_cfs_throttled_periods_total{container!="", container!="POD"}[5m]))
+          /
+          sum by (namespace, pod, container) (rate(container_cpu_cfs_periods_total{container!="", container!="POD"}[5m]))
+
+      - record: namespace_pod:container_network_receive_bytes:rate5m
+        expr: |
+          sum by (namespace, pod) (rate(container_network_receive_bytes_total{interface!~"lo"}[5m]))
+
+      - record: namespace_pod:container_network_transmit_bytes:rate5m
+        expr: |
+          sum by (namespace, pod) (rate(container_network_transmit_bytes_total{interface!~"lo"}[5m]))
+
+  - name: reusable.kubernetes.recording
+    interval: 30s
+    rules:
+      - record: namespace_deployment:kube_deployment_replicas_available:sum
+        expr: |
+          sum by (namespace, deployment) (kube_deployment_status_replicas_available)
+
+      - record: namespace_deployment:kube_deployment_spec_replicas:sum
+        expr: |
+          sum by (namespace, deployment) (kube_deployment_spec_replicas)
+
+      - record: namespace_deployment:kube_deployment_replicas_unavailable:sum
+        expr: |
+          sum by (namespace, deployment) (kube_deployment_status_replicas_unavailable)
+
+      - record: namespace_pod:kube_pod_container_restarts:rate5m
+        expr: |
+          sum by (namespace, pod) (rate(kube_pod_container_status_restarts_total[5m]))
+
+      - record: namespace:kube_pod_container_resource_requests_cpu:sum
+        expr: |
+          sum by (namespace) (kube_pod_container_resource_requests{resource="cpu"})
+
+      - record: namespace:kube_pod_container_resource_requests_memory:sum
+        expr: |
+          sum by (namespace) (kube_pod_container_resource_requests{resource="memory"})
+
+      - record: namespace:kube_pod_container_resource_limits_cpu:sum
+        expr: |
+          sum by (namespace) (kube_pod_container_resource_limits{resource="cpu"})
+
+      - record: namespace:kube_pod_container_resource_limits_memory:sum
+        expr: |
+          sum by (namespace) (kube_pod_container_resource_limits{resource="memory"})

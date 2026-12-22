@@ -1,0 +1,28 @@
+# Prometheus data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/prometheus/
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: ds-prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus        # Prometheus | Cortex | Mimir | Thanos
+      prometheusVersion: 2.50.0
+      cacheLevel: Low
+      disableRecordingRules: false
+      timeInterval: 15s                # scrape interval hint -> min step / $__rate_interval
+      incrementalQueryOverlapWindow: 10m
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: ds-tempo
+    # Basic auth / bearer token / TLS go here:
+    # basicAuth: true
+    # basicAuthUser: grafana
+    # secureJsonData:
+    #   basicAuthPassword: ${PROM_PASSWORD}

@@ -1,0 +1,76 @@
+# Prometheus rules for Tempo span metrics and service graph metrics.
+# Tempo's metrics-generator (span_metrics + service_graphs processors) remote-writes
+# these metrics to Prometheus under the default namespace "traces".
+# Adjust the metric names if you changed metrics_generator.namespace / prometheus exporter names.
+groups:
+  - name: tempo-span-metrics-recording
+    interval: 1m
+    rules:
+      - record: service:span_requests:rate5m
+        expr: |
+          sum by (service) (rate(traces_spanmetrics_calls_total[5m]))
+
+      - record: service:span_errors:ratio5m
+        expr: |
+          sum by (service) (rate(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[5m]))
+          /
+          sum by (service) (rate(traces_spanmetrics_calls_total[5m]))
+
+      - record: service:span_latency_p95:5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, service) (rate(traces_spanmetrics_latency_bucket[5m]))
+          )
+
+  - name: tempo-span-metrics-alerts
+    interval: 1m
+    rules:
+      - alert: TempoServiceHighErrorRate
+        expr: |
+          (
+            sum by (service) (rate(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[5m]))
+            /
+            sum by (service) (rate(traces_spanmetrics_calls_total[5m]))
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Span error rate above 5% for {{ $labels.service }}"
+          description: "{{ $labels.service }} has {{ $value | humanizePercentage }} error spans over the last 5 minutes (Tempo span metrics)."
+
+      - alert: TempoServiceHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, service) (rate(traces_spanmetrics_latency_bucket{service="checkout"}[5m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 span duration above 500ms for checkout"
+          description: "The 95th percentile span duration of checkout is {{ $value | humanizeDuration }} over the last 5 minutes."
+
+      - alert: TempoServiceGraphFailures
+        expr: |
+          (
+            sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))
+            /
+            sum by (client, server) (rate(traces_service_graph_request_total[5m]))
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Service graph failure rate > 5% for {{ $labels.client }} -> {{ $labels.server }}"
+          description: "{{ $value | humanizePercentage }} of calls from {{ $labels.client }} to {{ $labels.server }} failed over the last 5 minutes (Tempo service graph metrics)."
+
+      - alert: TempoNoSpansReceived
+        expr: |
+          absent_over_time(traces_spanmetrics_calls_total{service="checkout"}[10m])
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No spans received from checkout for 10 minutes"
+          description: "The span-metrics counter for service=checkout disappeared for 10 minutes — the service, its OTel exporter or Tempo's metrics-generator may be down. Replace the service label with one you always expect."

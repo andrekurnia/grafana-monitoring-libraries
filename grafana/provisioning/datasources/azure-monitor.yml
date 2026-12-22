@@ -1,0 +1,19 @@
+# Azure Monitor data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/azure-monitor/
+# Requires Grafana 12.3+ for the current data source. Plugin ID: grafana-azure-monitor-datasource.
+apiVersion: 1
+
+datasources:
+  - name: Azure Monitor
+    type: grafana-azure-monitor-datasource
+    uid: ds-azure-monitor
+    jsonData:
+      azureAuthType: clientsecret    # clientsecret | managedidentity | workloadidentity | currentuser
+      cloudName: azuremonitor        # azuremonitor | azuremonitorchina | azuremonitorusgovernment
+      tenantId: ${AZURE_TENANT_ID}
+      clientId: ${AZURE_CLIENT_ID}
+      subscriptionId: ${AZURE_SUBSCRIPTION_ID}   # optional default subscription
+    secureJsonData:
+      clientSecret: ${AZURE_CLIENT_SECRET}
+    # Least-privilege role: "Monitoring Reader" on the subscription / resource groups.
+    # On AKS with Managed Workload Identity use azureAuthType: workloadidentity and no secret.

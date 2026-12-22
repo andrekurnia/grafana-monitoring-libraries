@@ -1,0 +1,25 @@
+# Elasticsearch data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/elasticsearch/
+apiVersion: 1
+
+datasources:
+  - name: Elasticsearch
+    type: elasticsearch
+    uid: ds-elasticsearch
+    access: proxy
+    url: http://elasticsearch:9200
+    jsonData:
+      timeField: "@timestamp"        # default time field for every index pattern
+      esVersion: "8.0.0"             # e.g. "7.10.0" | "8.0.0"
+      maxConcurrentShardRequests: 5
+      logMessageField: message       # default field for the Logs panel
+      logLevelField: level           # default field holding the log level
+      includeFrozen: false
+      # pplEnabled: true             # Amazon OpenSearch Service only
+      # sigV4Auth: true              # Amazon OpenSearch Service signing
+      # sigV4AuthType: default
+      # sigV4Region: us-east-1
+    # basicAuth: true
+    # basicAuthUser: elastic
+    # secureJsonData:
+    #   basicAuthPassword: ${ES_PASSWORD}

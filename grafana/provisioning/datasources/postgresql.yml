@@ -1,0 +1,23 @@
+# PostgreSQL data source — provisioned by Grafana at startup.
+# Docs: https://grafana.com/docs/grafana/latest/datasources/postgresql/
+# Plugin ID: grafana-postgresql-datasource ("postgres" is an alias on older Grafana versions).
+# Use a read-only monitoring role: GRANT pg_monitor TO grafana_ro;
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: grafana-postgresql-datasource
+    uid: ds-postgres
+    access: proxy
+    url: db.example.internal:5432
+    user: grafana_ro
+    jsonData:
+      database: postgres
+      sslmode: require                 # disable | allow | prefer | require | verify-ca | verify-full
+      postgresVersion: 1600            # e.g. 1600 = PostgreSQL 16
+      timescaledb: false
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: ${DB_PASSWORD}

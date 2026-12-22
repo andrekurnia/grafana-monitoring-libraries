@@ -1,0 +1,89 @@
+groups:
+  - name: loki-logs-recording
+    interval: 1m
+    rules:
+      - record: namespace:log_lines:rate5m
+        expr: |
+          sum by (namespace) (rate({namespace=~".+"}[5m]))
+
+      - record: namespace:error_log_lines:rate5m
+        expr: |
+          sum by (namespace) (rate({namespace=~".+"} |~ "(?i)error|exception|fatal|panic|critical" [5m]))
+
+      - record: app:error_log_ratio:rate5m
+        expr: |
+          sum by (namespace, app) (rate({namespace=~".+", app=~".+"} |~ "(?i)error|exception|fatal|panic|critical" [5m]))
+          /
+          sum by (namespace, app) (rate({namespace=~".+", app=~".+"}[5m]))
+
+  - name: loki-logs-alerts
+    interval: 1m
+    rules:
+      - alert: LokiErrorRatioHigh
+        expr: |
+          sum by (namespace) (rate({namespace=~".+"} |~ "(?i)error|exception|fatal|panic|critical" [5m]))
+          /
+          sum by (namespace) (rate({namespace=~".+"}[5m]))
+          > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error logs are more than 5% of all logs in namespace {{ $labels.namespace }}"
+          description: "Error-keyword lines are {{ $value | humanizePercentage }} of all log lines over the last 5 minutes. Check the Error Logs panel of the Loki dashboard."
+
+      - alert: LokiErrorRatioCritical
+        expr: |
+          sum by (namespace) (rate({namespace=~".+"} |~ "(?i)error|exception|fatal|panic|critical" [5m]))
+          /
+          sum by (namespace) (rate({namespace=~".+"}[5m]))
+          > 0.25
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Error logs are more than 25% of all logs in namespace {{ $labels.namespace }}"
+          description: "Error-keyword lines are {{ $value | humanizePercentage }} of all log lines over the last 5 minutes — a probable outage or misbehaving app."
+
+      - alert: LokiErrorLogRateHigh
+        expr: |
+          sum by (namespace, app) (rate({namespace=~".+", app=~".+"} |~ "(?i)error|exception|fatal|panic|critical" [5m]))
+          > 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error log rate for {{ $labels.app }} ({{ $labels.namespace }})"
+          description: "{{ $labels.app }} in namespace {{ $labels.namespace }} is writing {{ printf \"%.1f\" $value }} error lines per second."
+
+      - alert: LokiFatalOrPanicLogs
+        expr: |
+          sum by (namespace, app) (count_over_time({namespace=~".+", app=~".+"} |~ "(?i)panic|fatal" [5m]))
+          > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Fatal or panic line logged by {{ $labels.app }} ({{ $labels.namespace }})"
+          description: "{{ $value }} line(s) mentioning panic or fatal were logged in the last 5 minutes. Inspect the Error Logs panel."
+
+      - alert: LokiLogVolumeDrop
+        expr: |
+          sum by (namespace) (rate({namespace=~".+"}[5m]))
+          < 0.2 * sum by (namespace) (rate({namespace=~".+"}[1h]))
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Log volume for namespace {{ $labels.namespace }} dropped more than 80%"
+          description: "The 5-minute log rate ({{ printf \"%.2f\" $value }} lines/s) is below 20% of the 1-hour rate. The app may be down, stuck, or no longer shipping logs."
+
+      - alert: LokiNoLogsReceived
+        expr: |
+          absent_over_time({app="checkout"}[15m])
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No logs received from app=checkout for 15 minutes"
+          description: "No stream with label app=\"checkout\" produced any line in the last 15 minutes. Replace the selector in the rule with the app/service you must always hear from (one rule per critical stream)."
