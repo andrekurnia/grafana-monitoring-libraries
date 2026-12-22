@@ -4,6 +4,7 @@ Reusable, import-ready **Grafana dashboards**, **query libraries** and **alert/r
 
 ```
 14 dashboards · 240 panels · 274 queries · 25 Markdown guides & query libraries · 67 Prometheus-style rules
+16 use-case playbooks — 105 use cases across Common / Mid / Advanced · use-cases/
 (Prometheus 20 recording + 31 alerts · Loki 3 recording + 6 alerts · Tempo 3 recording + 4 alerts)
 ```
 
@@ -25,6 +26,7 @@ Every dashboard references its data source through an import placeholder (`${DS_
 | [`cloudwatch/`](cloudwatch/README.md) | `cloudwatch` | `ec2-overview` (13 queries) | [`README.md`](cloudwatch/README.md) · [`cloudwatch-query-library.md`](cloudwatch/cloudwatch-query-library.md) (Metrics, SEARCH, Metrics Insights, PromQL, Logs Insights) | — |
 | [`azure-monitor/`](azure-monitor/README.md) | `grafana-azure-monitor-datasource` | `vm-logs-overview` (9 queries) | [`README.md`](azure-monitor/README.md) · [`kql-library.md`](azure-monitor/kql-library.md) (Log Analytics + Resource Graph + Azure variables) · [`metrics-library.md`](azure-monitor/metrics-library.md) (platform metrics per resource type) | — |
 | [`google-cloud-monitoring/`](google-cloud-monitoring/README.md) | `stackdriver` | `gcp-compute-overview` (11 queries) | [`README.md`](google-cloud-monitoring/README.md) · [`query-library.md`](google-cloud-monitoring/query-library.md) (PromQL, Builder, MQL, SLO, variables) | — |
+| [`use-cases/`](use-cases/README.md) | all plugins | — | 16 problem-first playbooks in 3 tiers: [`common/`](use-cases/common/) (6 files, 41 use cases) → [`mid/`](use-cases/mid/) (6 files, 38) → [`advanced/`](use-cases/advanced/) (4 files, 26) | — |
 | [`tools/`](tools/) | — | — | Generator + validator + provisioning helper (see §6) | — |
 
 > `sql/` is a single folder for three plugins because the SQL language, macros and dashboard structure are shared — engine-specific docs live in `sql/postgresql/`, `sql/mysql/`, `sql/mssql/`. The MySQL and SQL Server folders currently hold query libraries only (no generated dashboard yet).
@@ -35,6 +37,7 @@ Every dashboard references its data source through an import placeholder (`${DS_
 
 | I want to… | Start here | First document |
 |---|---|---|
+| Have a problem right now and need the query | `use-cases/` | [`use-cases/README.md`](use-cases/README.md) — Common → Mid → Advanced playbooks |
 | Learn Grafana / build my own dashboard | `grafana/` | [`grafana/README.md`](grafana/README.md) §5–§8 |
 | Hosts, containers, Kubernetes, anything with `/metrics` | `prometheus/` | [`prometheus/README.md`](prometheus/README.md) |
 | Application / infrastructure logs with labels | `loki/` | [`loki/README.md`](loki/README.md) |
@@ -190,3 +193,7 @@ If your Grafana is older than a feature above, use the alternative noted in the 
 | [`cloudwatch/README.md`](cloudwatch/README.md) · [`cloudwatch-query-library.md`](cloudwatch/cloudwatch-query-library.md) | CloudWatch pack guide · Metrics/SEARCH/Metrics Insights/PromQL/Logs Insights, per-service metric reference |
 | [`azure-monitor/README.md`](azure-monitor/README.md) · [`kql-library.md`](azure-monitor/kql-library.md) · [`metrics-library.md`](azure-monitor/metrics-library.md) | Azure Monitor pack guide · KQL for Log Analytics/Resource Graph/variables · platform metrics target model & per-resource metric reference |
 | [`google-cloud-monitoring/README.md`](google-cloud-monitoring/README.md) · [`query-library.md`](google-cloud-monitoring/query-library.md) | GCP pack guide · PromQL name rewriting, Builder, MQL, SLO, variables |
+| [`use-cases/README.md`](use-cases/README.md) | Use-case index, tier guide, plugin coverage map, how to run a use case |
+| [`use-cases/common/`](use-cases/common/) | Golden signals, Linux hosts, containers/K8s quick checks, log triage, database health, cloud quick checks |
+| [`use-cases/mid/`](use-cases/mid/) | Metrics↔logs↔traces correlation, Kubernetes operations, SLOs & alerting, capacity/cost, reusable dashboards, search & inventory |
+| [`use-cases/advanced/`](use-cases/advanced/) | Advanced PromQL & forecasting, cross-source correlation, advanced LogQL/TraceQL/ES, alerting at scale & platform design |
